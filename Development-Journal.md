@@ -1,3 +1,39 @@
+1/5/2019
+
+I tried to introduce the handling of uncertainty by randomly varying the starting direction and hallway length. It did not go well.
+
+Even when I set the AI down a garden path (hand-enter the exact synaptomes that it needs for perfect navigation of the L-maze -- a cohort of 3 simple synaptomes accounts for near-perfect performance for any left-turning L-maze configuration), it doesn't STAY on a garden path. That means that the optimal cohort is not a "strange attractor", and therefore the whole AI is unstable. Even if it finds the right answer, it doesn't KNOW it's the right answer, doesn't STAY on the right answer, and doesn't rule out all not-right answers. Therefore, its performance is no better than random chance.
+
+There's a couple of problems that I'm dealing with that I believe are causing this, but chief among them is the fact that my architecture right now is incredibly sensitive to reward magnitudes, frustration thresholds, custom parameters for how often to roll a new synaptome, and so on. These numbers should be completely arbitrary; achieving victory conditions should be a Boolean operation, and it shouldn't matter if the reward doled out is 10,000,000 units or 1 unit. Instead, what happens is, if I dole out too small of a reward, then the working synaptomes don't get enough reinforcement to prevent getting deleted; and if I dole out too large a reward, then even relatively useless and counterproductive synaptomes get enough entrenchment to survive culling and prohibit the actual good ones from manifesting their behavior.
+
+I implemented a really shitty inhibition system, but it's not capable of *lateral* inhibition. Indeed, my entire synaptome system is currently not capable of recurrence -- each synaptome chooses its dependencies strictly from the synpatomes that already exist in the network at the time of its creation, so the entire structure has a strict top-down connection pattern somewhat reminiscent of a perceptron (and, indeed, the whole point of synaptomes is to model a bare minimal case, i.e. a reducible case, of a standard multilayer perceptron). I'll have to fix that tomorrow -- presumably by letting synaptomes gain new dependencies sometimes. Otherwise, the entire structure might not even be Turing-complete.
+
+What I'm observing, I think, is that a sleep-wake cycle may be cognitively significant (to the surprise of absolutely nobody). I already effectively model this by clearing a set of temporary fired-counters (or check-counters) and resetting the game whenever the victory condition is achieved. In theory, this is already somewhat similar to an organism getting its food, being satisfied, and lying down for a nap. 
+
+The importance of this phase is further emphasized by the realization that I need to take time to periodically flush what I call "sophistries", which are sub-networks of synaptomes that don't ultimately result in the performance of an action nor the setting of a register nor updating of any other internal state. These consume CPU and memory and eat reward resources, so they're worse than useless. Unfortunately, we need to keep them around *sometimes* because a subsequent action-oriented synaptome may choose a sophistry to be dependent on, making it no longer a sophistry but in fact a useful conjunction of facts. This is particularly important if we stick to the rule that an action synaptome cannot have more than one dependency.
+
+I could, alternatively, have sophistries decay. That is, I can *stochastically* test synaptomes for sophistrism, and delete accordingly. This way, *some* sophistries will be alive at any given time, but they won't overwhelm the network.
+
+But back to this sleep-wake cycle business. Right now I have a "desperation" counter increasing, which drives the commission of "hail maries", which are basically random actions that the AI performs more or less involuntarily, which give it the opportunity to try new things. The problem is, what if the thing it's doing is just fine, and changing its action will merely spoil it? The AI needs to know that it *should* experiment, that trying a random action is a *good* thing right now.
+
+To this end, the AI needs to know when it can reasonably expect gratification. Trying a new action is a reasonable thing to decide to do if you're performing old actions and they're not working. How does the AI know they even *should* work? 
+
+This, I believe, touches on the question of whether or not the AI should really start as a blank slate or not. Should it be born knowing how long that hallway should reasonably be? Should it have some kind of stress that slowly builds, and breaks when it's beyond a certain level? And shouldn't it be able to control that stress level by managing expectation? I thought about offering the game an additional action called "CALM DOWN", for example, which reduces the AI's own stress level so that it doesn't start trying to roll random actions. But sometimes rolling random actions *is* the right thing to do. 
+
+Hey, maybe "STRESSED" should be an input, e.g. the AI can tell its own stress levels. "I should have gotten fed and put to bed by now." And then it can *choose* to perform a Hail Mary -- or rather, cohorts that include STRESS=>HAILMARY are more likely to be fed than those who don't.
+
+Oh, right. And so that's the thing about the sleep-wake cycle. It permits the entire cohort to be tested and then reinforced or punished in toto. Doing so doesn't work continuously because essentially you can't really test a cohort that's being modified on the fly. I mean, you can in the long run, but not at the level of evolving what are essentially reflexes/motor memory that we're doing now, with no symbolic processing or planning. Eventually symbolic processing will be able to define, at a high level, "I am performing an action right now," "I have started the action... I'm doing the action... I am completing the action... I am evaluating the results of the action." *Eventually* a higher-level cognitive framework will provide that. But for the time being, we need the underlying innate physiology to provide that. And we *do* provide that, because we have a clearly defined start, middle, end, and evaluation phase to the Game. Might as well work within the framework we've got. And if that's the case, then maybe we should only be able to modify the synaptome cohort *before* each game is run, not during.
+
+But then how does the AI come up with actions to try in-flight? It doesn't know what affordances its sensory input will provide until it's in flight. Okay, how about this: We generate synaptomes on the fly, but then label them as inactive/ineligible for use until *after* this current game is done. Then the *next* game, they're on a sort of probationary period. If the subsequent game performed better than this one, then we keep them; if it didn't, then we throw them away.
+
+So each synaptome can be labelled with a reward amount that it "expects" in order to retain maintenance. This reward amount is set when the synaptome is created, and if it receives a reward amount less than that, then it's on probation. 
+
+Always chasing that high...
+
+I like this. It avoids runaway buildup of reward scores. It makes reward scores self-stabilizing.
+
+Will try tomorrow. Time for my own sleep-wake cycle.
+
 1/4/2019
 
 In case this project ever does turn into anything interesting, I figure it would behoove me to describe what the heck I'm thinking and how I'm designing this thing as I go.
